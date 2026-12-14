@@ -7,6 +7,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="DompetKu" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- SVG Logo Favicon & iOS Home Screen Icon -->
+  <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='120' fill='url(%23g)'/%3E%3Crect x='104' y='156' width='304' height='212' rx='40' fill='none' stroke='%23ffffff' stroke-width='30'/%3E%3Cpath d='M104 196v-24a36 36 0 0 1 36-36h212a24 24 0 0 1 24 24v20' fill='none' stroke='%23ffffff' stroke-width='30'/%3E%3Ccircle cx='336' cy='262' r='22' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='0' fill='url(%23g)'/%3E%3Crect x='104' y='156' width='304' height='212' rx='40' fill='none' stroke='%23ffffff' stroke-width='30'/%3E%3Cpath d='M104 196v-24a36 36 0 0 1 36-36h212a24 24 0 0 1 24 24v20' fill='none' stroke='%23ffffff' stroke-width='30'/%3E%3Ccircle cx='336' cy='262' r='22' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link id="pwaManifestLink" rel="manifest" />
   <title>DompetKu — Pencatat Pemasukan & Pengeluaran</title>
 
   <!-- Tailwind CSS -->
@@ -1233,9 +1239,77 @@
       }
     }
 
+    // Generate high-res PNG app icon from SVG and attach dynamic PWA Manifest for Home Screen
+    function initPwaLogoAndManifest() {
+      try {
+        const svgMarkup = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>
+          <defs>
+            <linearGradient id='bgGrad' x1='0' y1='0' x2='1' y2='1'>
+              <stop offset='0%' stop-color='#10b981'/>
+              <stop offset='100%' stop-color='#0d9488'/>
+            </linearGradient>
+          </defs>
+          <rect width='512' height='512' fill='url(#bgGrad)'/>
+          <rect x='104' y='162' width='304' height='206' rx='38' fill='none' stroke='#ffffff' stroke-width='30'/>
+          <path d='M104 196v-24a34 34 0 0 1 34-34h214a22 22 0 0 1 22 22v20' fill='none' stroke='#ffffff' stroke-width='30'/>
+          <circle cx='336' cy='265' r='22' fill='#ffffff'/>
+        </svg>`;
+
+        const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+        const svgUrl = URL.createObjectURL(svgBlob);
+        const img = new Image();
+
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 512, 512);
+          const pngDataUrl = canvas.toDataURL('image/png');
+
+          // Update iOS / Safari Apple Touch Icon with crisp PNG
+          const appleLink = document.getElementById('appleTouchIconLink');
+          if (appleLink) appleLink.href = pngDataUrl;
+
+          // Attach dynamic Web App Manifest for Android Chrome Home Screen
+          const manifestObj = {
+            name: 'DompetKu — Pencatat Keuangan',
+            short_name: 'DompetKu',
+            description: 'Aplikasi pencatat pemasukan, pengeluaran pribadi, dan dana reimburse.',
+            start_url: './',
+            display: 'standalone',
+            background_color: '#0f172a',
+            theme_color: '#059669',
+            icons: [
+              {
+                src: pngDataUrl,
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'any maskable',
+              },
+            ],
+          };
+
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], {
+            type: 'application/manifest+json',
+          });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const manifestLink = document.getElementById('pwaManifestLink');
+          if (manifestLink) manifestLink.href = manifestUrl;
+
+          URL.revokeObjectURL(svgUrl);
+        };
+
+        img.src = svgUrl;
+      } catch (err) {
+        console.warn('Inisialisasi ikon PWA dilewati:', err);
+      }
+    }
+
     // 7. Event Listeners & Initialization
     document.addEventListener('DOMContentLoaded', () => {
       initTheme();
+      initPwaLogoAndManifest();
       loadTransactions();
       renderAll();
 
