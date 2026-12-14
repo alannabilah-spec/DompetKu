@@ -717,8 +717,8 @@
 
       let income = 0;
       let personalExpense = 0;
-      let periodPendingReimburse = 0;
-      let periodReimbursedAmount = 0;
+      let periodReimburseOut = 0;
+      let periodReimburseIn = 0;
 
       periodTx.forEach((tx) => {
         if (tx.type === 'income') {
@@ -726,10 +726,9 @@
         } else if (tx.type === 'expense') {
           personalExpense += tx.amount;
         } else if (tx.type === 'reimburse') {
+          periodReimburseOut += tx.amount;
           if (tx.reimburseStatus === 'reimbursed') {
-            periodReimbursedAmount += tx.amount;
-          } else {
-            periodPendingReimburse += tx.amount;
+            periodReimburseIn += tx.amount;
           }
         }
       });
@@ -739,9 +738,8 @@
       );
       const allPendingTotal = allPendingReimburseList.reduce((sum, tx) => sum + tx.amount, 0);
 
-      // Kas riil: pemasukan - pengeluaran pribadi - talangan belum cair
-      // (Talangan yang sudah cair sebelumnya mengurangi kas saat keluar, lalu kembali menambah kas saat cair)
-      const availableCash = income - personalExpense - periodPendingReimburse;
+      // Kas riil: pemasukan - pengeluaran pribadi - dana talangan keluar + dana talangan yang sudah cair
+      const availableCash = income - personalExpense - periodReimburseOut + periodReimburseIn;
 
       const periodMap = {
         all: 'Semua Waktu',
