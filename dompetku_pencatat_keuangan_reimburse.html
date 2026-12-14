@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DompetKu" />
+  <title>DompetKu — Pencatat Pemasukan & Pengeluaran</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Custom scrollbar & utility refinements */
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-in {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-white transition-colors duration-200">
+
+  <!-- Main Mobile-First Container -->
+  <div class="min-h-screen max-w-lg mx-auto bg-slate-50 dark:bg-slate-950 flex flex-col pb-24 relative shadow-xl sm:border-x sm:border-slate-200/70 dark:sm:border-slate-800/70">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800 px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+          <!-- Wallet SVG Icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight leading-none">DompetKu</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Catatan Keuangan Harian</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- Period Filter Dropdown -->
+        <select id="periodFilter" aria-label="Filter Periode" class="text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl px-2.5 py-2 border border-slate-200/80 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="all">Semua Waktu</option>
+          <option value="this_month" selected>Bulan Ini</option>
+          <option value="last_month">Bulan Lalu</option>
+        </select>
+
+        <!-- Data Menu Button -->
+        <button id="openSettingsBtn" title="Kelola Data" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button id="themeToggleBtn" title="Ubah Tema" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Body -->
+    <main class="flex-1 px-4 pt-4 space-y-5">
+
+      <!-- 1. Balance Summary Card -->
+      <section class="rounded-3xl bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 text-white p-5 shadow-lg shadow-emerald-600/20 relative overflow-hidden">
+        <!-- Decorative subtle circles -->
+        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 pointer-events-none"></div>
+        <div class="absolute -left-6 -bottom-10 w-28 h-28 rounded-full bg-black/10 pointer-events-none"></div>
+
+        <div class="relative z-10">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-emerald-100 uppercase tracking-wider">Sisa Saldo (<span id="periodLabel">Bulan Ini</span>)</span>
+            <button id="togglePrivacyBtn" class="text-emerald-100 hover:text-white p-1 rounded-lg transition" title="Sembunyikan/Tampilkan Saldo">
+              <svg id="eyeOpenIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg id="eyeClosedIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                <line x1="2" y1="2" x2="22" y2="22" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="totalBalanceEl" class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1.5">
+            Rp 0
+          </div>
+          <p class="text-[11px] text-emerald-100/85 mt-1">Uang kas riil di tangan (sudah dikurangi talangan belum cair)</p>
+
+          <!-- Income & Expense Mini Cards -->
+          <div class="grid grid-cols-2 gap-3 mt-4">
+            <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-3 border border-white/15">
+              <div class="flex items-center gap-1.5 text-emerald-100 text-xs font-medium">
+                <span class="w-5 h-5 rounded-full bg-emerald-400/30 flex items-center justify-center text-white">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 19V5M5 12l7-7 7 7" />
+                  </svg>
+                </span>
+                Pemasukan
+              </div>
+              <div id="totalIncomeEl" class="text-sm sm:text-base font-bold mt-1 truncate">Rp 0</div>
+            </div>
+
+            <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-3 border border-white/15">
+              <div class="flex items-center gap-1.5 text-rose-100 text-xs font-medium">
+                <span class="w-5 h-5 rounded-full bg-rose-400/30 flex items-center justify-center text-white">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14M19 12l-7 7-7-7" />
+                  </svg>
+                </span>
+                Pengeluaran Pribadi
+              </div>
+              <div id="totalExpenseEl" class="text-sm sm:text-base font-bold mt-1 truncate">Rp 0</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1B. Pending Reimburse Highlight Banner -->
+      <section id="reimburseBanner" class="rounded-3xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200/90 dark:border-amber-800/60 p-4 shadow-xs transition">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg shrink-0">
+              ⏳
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-amber-900 dark:text-amber-200">Menunggu Reimburse</span>
+                <span id="pendingReimburseCountBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white">0 item</span>
+              </div>
+              <div id="pendingReimburseTotalEl" class="text-base sm:text-lg font-extrabold text-amber-700 dark:text-amber-300 mt-0.5 truncate">
+                Rp 0
+              </div>
+              <p class="text-[11px] text-amber-700/80 dark:text-amber-400/80 truncate">Dana talangan belum diganti (tidak masuk pengeluaran pribadi)</p>
+            </div>
+          </div>
+
+          <button
+            id="quickFilterReimburseBtn"
+            type="button"
+            class="shrink-0 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-bold shadow-xs transition"
+          >
+            Lihat Tagihan
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Visual Breakdown Section (Collapsible / Tabbed) -->
+      <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Ringkasan Pengeluaran Pribadi</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Hanya menghitung pengeluaran murni (di luar talangan)</p>
+          </div>
+          <span id="expenseRatioBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            0% terpakai
+          </span>
+        </div>
+
+        <!-- Category Bars Container -->
+        <div id="categoryChartContainer" class="space-y-3">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+
+      <!-- 3. Transaction History Section -->
+      <section id="historySection" class="space-y-3 scroll-mt-20">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Riwayat Transaksi</h2>
+          <span id="transactionCountEl" class="text-xs text-slate-500 dark:text-slate-400">0 transaksi</span>
+        </div>
+
+        <!-- Search & Type Filter -->
+        <div class="space-y-2">
+          <div class="relative">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Cari keterangan, pihak penanggung, atau kategori..."
+              class="w-full pl-10 pr-4 py-2.5 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+            />
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button data-type-filter="all" class="type-filter-btn active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 text-white shadow-sm transition whitespace-nowrap">
+              Semua
+            </button>
+            <button data-type-filter="reimburse_pending" class="type-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 transition whitespace-nowrap flex items-center gap-1.5">
+              <span>Belum Reimburse</span>
+              <span id="pillPendingBadge" class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-bold">0</span>
+            </button>
+            <button data-type-filter="reimburse_all" class="type-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition whitespace-nowrap">
+              Semua Reimburse
+            </button>
+            <button data-type-filter="expense" class="type-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition whitespace-nowrap">
+              Pengeluaran
+            </button>
+            <button data-type-filter="income" class="type-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition whitespace-nowrap">
+              Pemasukan
+            </button>
+          </div>
+        </div>
+
+        <!-- Transaction List -->
+        <div id="transactionListEl" class="space-y-2.5">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Action Button (Bottom Bar) -->
+    <div class="fixed bottom-0 left-0 right-0 z-30 pointer-events-none">
+      <div class="max-w-lg mx-auto px-4 pb-5 pt-3 bg-gradient-to-t from-slate-50 via-slate-50/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 flex justify-center">
+        <button
+          id="openAddModalBtn"
+          class="pointer-events-auto w-full sm:w-auto sm:px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5v14" />
+          </svg>
+          Catat Transaksi Baru
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: Add / Edit Transaction Bottom Sheet -->
+  <div id="transactionModal" class="fixed inset-0 z-50 hidden">
+    <!-- Backdrop -->
+    <div id="modalBackdrop" class="absolute inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"></div>
+
+    <!-- Sheet Container -->
+    <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-t-3xl p-5 pb-7 shadow-2xl border-t border-slate-200 dark:border-slate-800 animate-in max-h-[92vh] overflow-y-auto">
+      <div class="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4"></div>
+
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="text-lg font-bold">Catat Transaksi</h3>
+        <button id="closeModalBtn" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="transactionForm" class="space-y-4">
+        <input type="hidden" id="editIdInput" value="" />
+
+        <!-- Transaction Type Switcher (3 Tabs: Pengeluaran, Pemasukan, Reimburse) -->
+        <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl">
+          <button
+            type="button"
+            id="btnTypeExpense"
+            class="py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 bg-rose-500 text-white shadow-sm"
+          >
+            <span>Pengeluaran</span>
+          </button>
+          <button
+            type="button"
+            id="btnTypeIncome"
+            class="py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 text-slate-600 dark:text-slate-300"
+          >
+            <span>Pemasukan</span>
+          </button>
+          <button
+            type="button"
+            id="btnTypeReimburse"
+            class="py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 text-slate-600 dark:text-slate-300"
+          >
+            <span>Reimburse</span>
+          </button>
+        </div>
+        <input type="hidden" id="typeInput" value="expense" />
+
+        <!-- Reimburse Info Alert (Shown only when type === 'reimburse') -->
+        <div id="reimburseFormHint" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-3.5 py-2.5 text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+          💡 <b>Dana Talangan:</b> Saldo kasmu berkurang sementara sampai kamu menandainya <b>Sudah Cair</b>, dan tidak dihitung sebagai pengeluaran pribadimu.
+        </div>
+
+        <!-- Nominal Input -->
+        <div>
+          <label for="amountInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Nominal (Rp)</label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-base font-bold text-slate-400">Rp</span>
+            <input
+              type="text"
+              inputmode="numeric"
+              id="amountInput"
+              placeholder="0"
+              required
+              class="w-full pl-12 pr-4 py-3.5 text-xl font-extrabold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+            />
+          </div>
+          <!-- Quick Nominal Chips -->
+          <div class="flex gap-1.5 mt-2 overflow-x-auto no-scrollbar">
+            <button type="button" data-quick-amount="10000" class="quick-amount-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition">+10rb</button>
+            <button type="button" data-quick-amount="20000" class="quick-amount-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition">+20rb</button>
+            <button type="button" data-quick-amount="50000" class="quick-amount-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition">+50rb</button>
+            <button type="button" data-quick-amount="100000" class="quick-amount-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition">+100rb</button>
+            <button type="button" data-quick-amount="500000" class="quick-amount-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition">+500rb</button>
+          </div>
+        </div>
+
+        <!-- Category Selection Grid -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Kategori</label>
+          <div id="categoryGrid" class="grid grid-cols-3 gap-2">
+            <!-- Dynamically populated based on type -->
+          </div>
+          <input type="hidden" id="categoryInput" required />
+        </div>
+
+        <!-- Reimburse Extra Field: Pihak Penanggung (Shown only when type === 'reimburse') -->
+        <div id="reimburseTargetGroup" class="hidden space-y-1.5">
+          <label for="reimburseToInput" class="block text-xs font-semibold text-amber-700 dark:text-amber-300">Ditujukan ke / Pihak Penanggung</label>
+          <input
+            type="text"
+            id="reimburseToInput"
+            placeholder="Contoh: Kantor, Yayasan, Klien, Budi..."
+            class="w-full px-3.5 py-2.5 text-sm bg-amber-50/50 dark:bg-slate-800/80 border border-amber-300/80 dark:border-amber-800/70 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"
+          />
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+            <button type="button" data-reimburse-tag="Kantor" class="reimburse-tag-btn px-2.5 py-1 text-[11px] font-medium rounded-lg bg-amber-100/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 hover:bg-amber-200/70 transition">Kantor</button>
+            <button type="button" data-reimburse-tag="Yayasan / Organisasi" class="reimburse-tag-btn px-2.5 py-1 text-[11px] font-medium rounded-lg bg-amber-100/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 hover:bg-amber-200/70 transition">Yayasan</button>
+            <button type="button" data-reimburse-tag="Klien" class="reimburse-tag-btn px-2.5 py-1 text-[11px] font-medium rounded-lg bg-amber-100/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 hover:bg-amber-200/70 transition">Klien</button>
+            <button type="button" data-reimburse-tag="Teman / Keluarga" class="reimburse-tag-btn px-2.5 py-1 text-[11px] font-medium rounded-lg bg-amber-100/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 hover:bg-amber-200/70 transition">Teman</button>
+          </div>
+        </div>
+
+        <!-- Note & Date Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="noteInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Keterangan / No. Nota</label>
+            <input
+              type="text"
+              id="noteInput"
+              placeholder="Contoh: Makan siang, Nota #12..."
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          <div>
+            <label for="dateInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Tanggal</label>
+            <input
+              type="date"
+              id="dateInput"
+              required
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <button
+          type="submit"
+          id="submitTxBtn"
+          class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition mt-2"
+        >
+          Simpan Transaksi
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Data Backup, Export & Reset Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden">
+    <div id="settingsBackdrop" class="absolute inset-0 bg-slate-950/60 backdrop-blur-xs"></div>
+    <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-white dark:bg-slate-900 rounded-t-3xl p-5 pb-8 shadow-2xl border-t border-slate-200 dark:border-slate-800 animate-in">
+      <div class="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4"></div>
+
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">Kelola & Cadangkan Data</h3>
+        <button id="closeSettingsBtn" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+        Semua data tersimpan otomatis di memori browser HP/perangkatmu. Unduh laporan secara berkala sebagai cadangan.
+      </p>
+
+      <div class="space-y-2.5">
+        <button id="exportCsvBtn" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition">
+          <div class="flex items-center gap-3 text-left">
+            <span class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs">CSV</span>
+            <div>
+              <div class="text-sm font-bold">Export ke Excel / CSV</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Cocok dibuka di Microsoft Excel / Google Sheets</div>
+            </div>
+          </div>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+
+        <button id="exportJsonBtn" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition">
+          <div class="flex items-center gap-3 text-left">
+            <span class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-xs">JSON</span>
+            <div>
+              <div class="text-sm font-bold">Cadangkan File JSON</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Simpan salinan mentah untuk dipulihkan nanti</div>
+            </div>
+          </div>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+
+        <label class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition cursor-pointer">
+          <div class="flex items-center gap-3 text-left">
+            <span class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-xs">IMP</span>
+            <div>
+              <div class="text-sm font-bold">Pulihkan dari File JSON</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Impor data transaksi dari file cadangan</div>
+            </div>
+          </div>
+          <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </label>
+
+        <div class="pt-2">
+          <button id="resetDataTriggerBtn" class="w-full py-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/70 font-semibold text-xs border border-rose-200/70 dark:border-rose-900/50 transition">
+            Hapus Semua Data Transaksi
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Custom Confirmation Dialog (Replaces native confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-950/65 backdrop-blur-xs"></div>
+    <div class="relative bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 dark:border-slate-800 animate-in">
+      <h4 id="confirmTitle" class="text-base font-bold text-slate-900 dark:text-white">Konfirmasi</h4>
+      <p id="confirmMessage" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">Apakah Anda yakin?</p>
+      <div class="grid grid-cols-2 gap-2.5 mt-5">
+        <button id="confirmCancelBtn" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 transition">
+          Batal
+        </button>
+        <button id="confirmOkBtn" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition">
+          Ya, Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastEl" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
+    <div id="toastText" class="bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg">
+      Tersimpan!
+    </div>
+  </div>
+
+  <script>
+    /**
+     * DompetKu - Personal Finance & Reimburse Tracker
+     * Single-file PWA-ready web application using LocalStorage.
+     */
+
+    // 1. Category Definitions with Icons & Colors
+    const CATEGORIES = {
+      expense: [
+        { id: 'makan', name: 'Makan & Minum', emoji: '🍜', color: 'bg-orange-500' },
+        { id: 'transport', name: 'Transportasi', emoji: '⛽', color: 'bg-blue-500' },
+        { id: 'tagihan', name: 'Tagihan & Kos', emoji: '🧾', color: 'bg-purple-500' },
+        { id: 'belanja', name: 'Belanja', emoji: '🛍️', color: 'bg-pink-500' },
+        { id: 'hiburan', name: 'Hiburan', emoji: '🎬', color: 'bg-amber-500' },
+        { id: 'kesehatan', name: 'Kesehatan', emoji: '💊', color: 'bg-rose-500' },
+        { id: 'lainnya_out', name: 'Lainnya', emoji: '📦', color: 'bg-slate-500' },
+      ],
+      income: [
+        { id: 'gaji', name: 'Gaji / Honor', emoji: '💼', color: 'bg-emerald-500' },
+        { id: 'usaha', name: 'Usaha / Sampingan', emoji: '🏪', color: 'bg-teal-500' },
+        { id: 'bonus', name: 'Bonus / Hadiah', emoji: '🎁', color: 'bg-cyan-500' },
+        { id: 'investasi', name: 'Investasi', emoji: '📈', color: 'bg-indigo-500' },
+        { id: 'lainnya_in', name: 'Lainnya', emoji: '💰', color: 'bg-lime-600' },
+      ],
+      reimburse: [
+        { id: 'rem_bensin', name: 'Bensin & Tol', emoji: '⛽', color: 'bg-amber-500' },
+        { id: 'rem_konsumsi', name: 'Konsumsi Kegiatan', emoji: '🍱', color: 'bg-orange-500' },
+        { id: 'rem_atk', name: 'Perlengkapan / ATK', emoji: '🖨️', color: 'bg-yellow-500' },
+        { id: 'rem_dinas', name: 'Transport Dinas', emoji: '🚕', color: 'bg-amber-600' },
+        { id: 'rem_lainnya', name: 'Talangan Lainnya', emoji: '🧾', color: 'bg-stone-500' },
+      ],
+    };
+
+    const STORAGE_KEY = 'dompetku_transactions_v2';
+    const LEGACY_STORAGE_KEY = 'dompetku_transactions_v1';
+    const THEME_KEY = 'dompetku_theme_v1';
+
+    // 2. Application State
+    let state = {
+      transactions: [],
+      periodFilter: 'this_month',
+      typeFilter: 'all',
+      searchQuery: '',
+      hideBalance: false,
+      currentFormType: 'expense',
+      selectedCategory: 'makan',
+    };
+
+    // 3. Helper & Formatting Utilities
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function formatRupiah(amount) {
+      const num = Number(amount) || 0;
+      const prefix = num < 0 ? '-Rp ' : 'Rp ';
+      return prefix + Math.abs(num).toLocaleString('id-ID');
+    }
+
+    function formatInputNumber(val) {
+      const num = Number(val) || 0;
+      return num > 0 ? num.toLocaleString('id-ID') : '';
+    }
+
+    function parseFormattedNumber(str) {
+      if (!str) return 0;
+      const digits = String(str).replace(/\D/g, '');
+      return digits ? parseInt(digits, 10) : 0;
+    }
+
+    function formatDateIndo(isoStr) {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const day = parseInt(parts[2], 10);
+      const monthName = months[parseInt(parts[1], 10) - 1] || parts[1];
+      return `${day} ${monthName} ${parts[0]}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getCategoryMeta(type, catId) {
+      const list = CATEGORIES[type] || [];
+      return (
+        list.find((c) => c.id === catId) || {
+          id: catId || 'other',
+          name: 'Lainnya',
+          emoji: '📌',
+          color: 'bg-slate-500',
+        }
+      );
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toastEl = document.getElementById('toastEl');
+      const toastText = document.getElementById('toastText');
+      if (!toastEl || !toastText) return;
+      toastText.textContent = msg;
+      toastEl.classList.remove('opacity-0', '-translate-y-2');
+      toastEl.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('opacity-100', 'translate-y-0');
+        toastEl.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
+    }
+
+    // 4. Storage Management (with seamless migration from v1)
+    function loadTransactions() {
+      try {
+        const rawV2 = localStorage.getItem(STORAGE_KEY);
+        const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (rawV2) {
+          state.transactions = JSON.parse(rawV2);
+        } else if (rawV1) {
+          state.transactions = JSON.parse(rawV1);
+          saveTransactions();
+        } else {
+          // Seed sample data on first visit including a sample reimburse item
+          const today = getTodayISO();
+          state.transactions = [
+            {
+              id: 'sample-1',
+              type: 'income',
+              amount: 4500000,
+              category: 'gaji',
+              note: 'Gaji Bulanan (Contoh)',
+              date: today,
+            },
+            {
+              id: 'sample-2',
+              type: 'expense',
+              amount: 35000,
+              category: 'makan',
+              note: 'Makan siang & es teh',
+              date: today,
+            },
+            {
+              id: 'sample-3',
+              type: 'reimburse',
+              amount: 120000,
+              category: 'rem_bensin',
+              reimburseTo: 'Kantor',
+              reimburseStatus: 'pending',
+              reimbursedDate: null,
+              note: 'Bensin operasional antar dokumen (Contoh)',
+              date: today,
+            },
+          ];
+          saveTransactions();
+        }
+      } catch (err) {
+        console.error('Gagal memuat data:', err);
+        state.transactions = [];
+      }
+    }
+
+    function saveTransactions() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions));
+      } catch (err) {
+        showToast('Gagal menyimpan ke memori browser.');
+      }
+    }
+
+    // 5. Filtering Logic
+    function matchesPeriod(tx) {
+      if (state.periodFilter === 'all') return true;
+      if (!tx.date) return false;
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth();
+      const [y, m] = tx.date.split('-').map(Number);
+
+      if (state.periodFilter === 'this_month') {
+        return y === curYear && m - 1 === curMonth;
+      }
+      if (state.periodFilter === 'last_month') {
+        const lastMonthDate = new Date(curYear, curMonth - 1, 1);
+        return y === lastMonthDate.getFullYear() && m - 1 === lastMonthDate.getMonth();
+      }
+      return true;
+    }
+
+    function getPeriodFilteredTransactions() {
+      return state.transactions.filter(matchesPeriod);
+    }
+
+    // 6. UI Rendering
+    function renderAll() {
+      const periodTx = getPeriodFilteredTransactions();
+
+      // Calculate totals for current period filter:
+      // - Personal Income & Personal Expense (strictly excludes reimburse)
+      // - Pending Reimburse in this period reduces available cash balance
+      //   (Once reimbursedStatus === 'reimbursed', cash is restored so net impact on cash is 0)
+      let income = 0;
+      let personalExpense = 0;
+      let periodPendingReimburse = 0;
+
+      periodTx.forEach((tx) => {
+        if (tx.type === 'income') {
+          income += tx.amount;
+        } else if (tx.type === 'expense') {
+          personalExpense += tx.amount;
+        } else if (tx.type === 'reimburse') {
+          if (tx.reimburseStatus !== 'reimbursed') {
+            periodPendingReimburse += tx.amount;
+          }
+        }
+      });
+
+      // Global pending reimburse across ALL time so user never forgets an unpaid claim
+      const allPendingReimburseList = state.transactions.filter(
+        (tx) => tx.type === 'reimburse' && tx.reimburseStatus !== 'reimbursed'
+      );
+      const allPendingTotal = allPendingReimburseList.reduce((sum, tx) => sum + tx.amount, 0);
+
+      // Available Cash Balance = Income - Personal Expense - Unreimbursed Out-of-Pocket Cash
+      const availableCash = income - personalExpense - periodPendingReimburse;
+
+      // Update Period Label
+      const periodMap = {
+        all: 'Semua Waktu',
+        this_month: 'Bulan Ini',
+        last_month: 'Bulan Lalu',
+      };
+      document.getElementById('periodLabel').textContent = periodMap[state.periodFilter] || 'Bulan Ini';
+
+      // Update Balance Card
+      document.getElementById('totalBalanceEl').textContent = state.hideBalance ? 'Rp •••••••' : formatRupiah(availableCash);
+      document.getElementById('totalIncomeEl').textContent = state.hideBalance ? 'Rp •••••' : formatRupiah(income);
+      document.getElementById('totalExpenseEl').textContent = state.hideBalance ? 'Rp •••••' : formatRupiah(personalExpense);
+
+      // Update Pending Reimburse Banner & Filter Pill Badge
+      document.getElementById('pendingReimburseTotalEl').textContent = state.hideBalance ? 'Rp •••••' : formatRupiah(allPendingTotal);
+      document.getElementById('pendingReimburseCountBadge').textContent = `${allPendingReimburseList.length} item`;
+      document.getElementById('pillPendingBadge').textContent = allPendingReimburseList.length;
+
+      // Update Expense Ratio Badge (pure personal expense vs income)
+      const ratioBadge = document.getElementById('expenseRatioBadge');
+      if (income > 0) {
+        const pct = Math.min(Math.round((personalExpense / income) * 100), 999);
+        ratioBadge.textContent = `${pct}% dari pemasukan`;
+      } else {
+        ratioBadge.textContent = personalExpense > 0 ? 'Belum ada pemasukan' : '0% terpakai';
+      }
+
+      renderCategoryBreakdown(periodTx, personalExpense);
+      renderTransactionList(periodTx);
+    }
+
+    function renderCategoryBreakdown(periodTx, totalExpense) {
+      const container = document.getElementById('categoryChartContainer');
+      // Only include pure personal expenses so reimburse doesn't distort personal spending
+      const expenses = periodTx.filter((t) => t.type === 'expense');
+
+      if (expenses.length === 0 || totalExpense === 0) {
+        container.innerHTML = `
+          <div class="text-center py-4 text-xs text-slate-400 dark:text-slate-500">
+            Belum ada pengeluaran pribadi pada periode ini.
+          </div>
+        `;
+        return;
+      }
+
+      // Group by category
+      const totalsByCat = {};
+      expenses.forEach((tx) => {
+        totalsByCat[tx.category] = (totalsByCat[tx.category] || 0) + tx.amount;
+      });
+
+      const sorted = Object.entries(totalsByCat)
+        .map(([catId, amount]) => ({
+          meta: getCategoryMeta('expense', catId),
+          amount,
+          percent: Math.round((amount / totalExpense) * 100),
+        }))
+        .sort((a, b) => b.amount - a.amount);
+
+      container.innerHTML = sorted
+        .map(
+          (item) => `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                <span>${item.meta.emoji}</span>
+                <span>${item.meta.name}</span>
+              </span>
+              <span class="font-semibold text-slate-700 dark:text-slate-300">
+                ${state.hideBalance ? 'Rp ••••' : formatRupiah(item.amount)}
+                <span class="text-slate-400 font-normal ml-1">(${item.percent}%)</span>
+              </span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="${item.meta.color} h-full rounded-full transition-all duration-500" style="width: ${item.percent}%"></div>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function renderTransactionList(periodTx) {
+      const listEl = document.getElementById('transactionListEl');
+      const countEl = document.getElementById('transactionCountEl');
+
+      const query = state.searchQuery.trim().toLowerCase();
+
+      // If user specifically filters "Belum Reimburse", show ALL pending reimburse items across all dates
+      // so unpaid claims from last month don't stay hidden!
+      const basePool =
+        state.typeFilter === 'reimburse_pending'
+          ? state.transactions.filter((tx) => tx.type === 'reimburse' && tx.reimburseStatus !== 'reimbursed')
+          : periodTx;
+
+      const filtered = basePool
+        .filter((tx) => {
+          if (state.typeFilter === 'reimburse_all' && tx.type !== 'reimburse') return false;
+          if (state.typeFilter === 'expense' && tx.type !== 'expense') return false;
+          if (state.typeFilter === 'income' && tx.type !== 'income') return false;
+
+          if (!query) return true;
+          const meta = getCategoryMeta(tx.type, tx.category);
+          return (
+            (tx.note && tx.note.toLowerCase().includes(query)) ||
+            (tx.reimburseTo && tx.reimburseTo.toLowerCase().includes(query)) ||
+            meta.name.toLowerCase().includes(query)
+          );
+        })
+        .sort((a, b) => {
+          if (a.date === b.date) return b.id.localeCompare(a.id);
+          return b.date.localeCompare(a.date);
+        });
+
+      countEl.textContent = `${filtered.length} transaksi`;
+
+      if (filtered.length === 0) {
+        const emptyMsg =
+          state.typeFilter === 'reimburse_pending'
+            ? 'Semua dana talangan sudah cair atau belum ada catatan reimburse.'
+            : 'Tekan tombol <b>Catat Transaksi Baru</b> di bawah untuk mulai mencatat.';
+        listEl.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-8 text-center border border-dashed border-slate-200 dark:border-slate-800">
+            <div class="text-3xl mb-2">${state.typeFilter === 'reimburse_pending' ? '🎉' : '📭'}</div>
+            <div class="text-sm font-bold text-slate-700 dark:text-slate-200">Tidak ada data ditemukan</div>
+            <p class="text-xs text-slate-400 mt-1">${emptyMsg}</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((tx) => {
+          const meta = getCategoryMeta(tx.type, tx.category);
+          const isIncome = tx.type === 'income';
+          const isReimburse = tx.type === 'reimburse';
+          const isReimbursed = isReimburse && tx.reimburseStatus === 'reimbursed';
+
+          let amountClass = 'text-rose-600 dark:text-rose-400';
+          let sign = '-';
+          let cardBorderClass = 'border-slate-200/70 dark:border-slate-800';
+          let iconBgClass = 'bg-slate-100 dark:bg-slate-800';
+
+          if (isIncome) {
+            amountClass = 'text-emerald-600 dark:text-emerald-400';
+            sign = '+';
+          } else if (isReimburse) {
+            if (isReimbursed) {
+              amountClass = 'text-slate-500 dark:text-slate-400 line-through decoration-emerald-500/70';
+              sign = '';
+              cardBorderClass = 'border-emerald-200/60 dark:border-emerald-900/40';
+              iconBgClass = 'bg-emerald-50 dark:bg-emerald-950/50';
+            } else {
+              amountClass = 'text-amber-600 dark:text-amber-400';
+              sign = '-';
+              cardBorderClass = 'border-amber-300/80 dark:border-amber-800/60';
+              iconBgClass = 'bg-amber-100/70 dark:bg-amber-950/60';
+            }
+          }
+
+          const displayTitle = tx.note && tx.note.trim() ? tx.note : meta.name;
+
+          // Reimburse status bar & 1-click action button
+          let reimburseFooterHtml = '';
+          if (isReimburse) {
+            const targetTag = tx.reimburseTo
+              ? `<span class="font-semibold text-slate-700 dark:text-slate-200">Ke: ${escapeHtml(tx.reimburseTo)}</span>`
+              : `<span class="text-slate-400">Dana Talangan</span>`;
+
+            if (!isReimbursed) {
+              reimburseFooterHtml = `
+                <div class="mt-2.5 pt-2.5 border-t border-amber-200/60 dark:border-amber-800/40 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-[11px] min-w-0 truncate">
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-bold shrink-0">⏳ Belum Cair</span>
+                    ${targetTag}
+                  </div>
+                  <button
+                    onclick="toggleReimburseStatus('${tx.id}')"
+                    class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1"
+                  >
+                    <span>✅ Tandai Cair</span>
+                  </button>
+                </div>
+              `;
+            } else {
+              reimburseFooterHtml = `
+                <div class="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-[11px] min-w-0 truncate">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold shrink-0">✅ Sudah Cair</span>
+                    <span class="text-slate-400 truncate">${tx.reimbursedDate ? `Cair ${formatDateIndo(tx.reimbursedDate)}` : ''} • ${tx.reimburseTo ? escapeHtml(tx.reimburseTo) : ''}</span>
+                  </div>
+                  <button
+                    onclick="toggleReimburseStatus('${tx.id}')"
+                    class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-semibold transition"
+                  >
+                    Batalkan Cair
+                  </button>
+                </div>
+              `;
+            }
+          }
+
+          return `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border ${cardBorderClass} shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-11 rounded-2xl ${iconBgClass} flex items-center justify-center text-xl shrink-0">
+                    ${meta.emoji}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(displayTitle)}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+                      <span>${meta.name}</span>
+                      <span>•</span>
+                      <span>${formatDateIndo(tx.date)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="text-right">
+                    <div class="text-sm font-extrabold ${amountClass}">
+                      ${state.hideBalance ? 'Rp ••••' : `${sign}${formatRupiah(tx.amount)}`}
+                    </div>
+                  </div>
+
+                  <!-- Edit & Delete Action Buttons -->
+                  <div class="flex items-center gap-1 ml-1">
+                    <button onclick="openEditTransaction('${tx.id}')" title="Edit" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                      </svg>
+                    </button>
+                    <button onclick="requestDeleteTransaction('${tx.id}')" title="Hapus" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              ${reimburseFooterHtml}
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderCategoryOptions(type) {
+      const grid = document.getElementById('categoryGrid');
+      const catInput = document.getElementById('categoryInput');
+      const list = CATEGORIES[type] || CATEGORIES.expense;
+
+      if (!list.some((c) => c.id === state.selectedCategory)) {
+        state.selectedCategory = list[0].id;
+      }
+      catInput.value = state.selectedCategory;
+
+      grid.innerHTML = list
+        .map((cat) => {
+          const isSelected = cat.id === state.selectedCategory;
+          const activeClasses = isSelected
+            ? type === 'reimburse'
+              ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 ring-1 ring-amber-500'
+              : 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 ring-1 ring-emerald-500'
+            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+
+          return `
+            <button
+              type="button"
+              data-cat-id="${cat.id}"
+              class="category-option-btn p-2.5 rounded-xl border text-left transition flex items-center gap-2 ${activeClasses}"
+            >
+              <span class="text-base shrink-0">${cat.emoji}</span>
+              <span class="text-[11px] font-semibold leading-tight truncate">${cat.name}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      grid.querySelectorAll('.category-option-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedCategory = btn.dataset.catId;
+          renderCategoryOptions(type);
+        });
+      });
+    }
+
+    function setFormType(type) {
+      state.currentFormType = type;
+      document.getElementById('typeInput').value = type;
+
+      const btnExp = document.getElementById('btnTypeExpense');
+      const btnInc = document.getElementById('btnTypeIncome');
+      const btnRem = document.getElementById('btnTypeReimburse');
+      const remHint = document.getElementById('reimburseFormHint');
+      const remTargetGroup = document.getElementById('reimburseTargetGroup');
+      const submitBtn = document.getElementById('submitTxBtn');
+
+      const inactiveClass = 'py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 text-slate-600 dark:text-slate-300';
+      btnExp.className = inactiveClass;
+      btnInc.className = inactiveClass;
+      btnRem.className = inactiveClass;
+
+      if (type === 'expense') {
+        btnExp.className = 'py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 bg-rose-500 text-white shadow-sm';
+        remHint.classList.add('hidden');
+        remTargetGroup.classList.add('hidden');
+        submitBtn.className = 'w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition mt-2';
+        submitBtn.textContent = 'Simpan Pengeluaran';
+      } else if (type === 'income') {
+        btnInc.className = 'py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 bg-emerald-600 text-white shadow-sm';
+        remHint.classList.add('hidden');
+        remTargetGroup.classList.add('hidden');
+        submitBtn.className = 'w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition mt-2';
+        submitBtn.textContent = 'Simpan Pemasukan';
+      } else if (type === 'reimburse') {
+        btnRem.className = 'py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 bg-amber-500 text-white shadow-sm';
+        remHint.classList.remove('hidden');
+        remTargetGroup.classList.remove('hidden');
+        submitBtn.className = 'w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-amber-500/25 transition mt-2';
+        submitBtn.textContent = 'Simpan Dana Reimburse';
+      }
+
+      renderCategoryOptions(type);
+    }
+
+    function openTransactionModal(editTx = null) {
+      const modal = document.getElementById('transactionModal');
+      const title = document.getElementById('modalTitle');
+      const editIdInput = document.getElementById('editIdInput');
+      const amountInput = document.getElementById('amountInput');
+      const noteInput = document.getElementById('noteInput');
+      const dateInput = document.getElementById('dateInput');
+      const reimburseToInput = document.getElementById('reimburseToInput');
+
+      if (editTx) {
+        title.textContent = 'Edit Transaksi';
+        editIdInput.value = editTx.id;
+        state.selectedCategory = editTx.category;
+        setFormType(editTx.type);
+        amountInput.value = formatInputNumber(editTx.amount);
+        noteInput.value = editTx.note || '';
+        dateInput.value = editTx.date || getTodayISO();
+        reimburseToInput.value = editTx.reimburseTo || '';
+      } else {
+        title.textContent = 'Catat Transaksi';
+        editIdInput.value = '';
+        state.selectedCategory = 'makan';
+        setFormType('expense');
+        amountInput.value = '';
+        noteInput.value = '';
+        dateInput.value = getTodayISO();
+        reimburseToInput.value = '';
+      }
+
+      modal.classList.remove('hidden');
+      setTimeout(() => amountInput.focus(), 100);
+    }
+
+    function closeTransactionModal() {
+      document.getElementById('transactionModal').classList.add('hidden');
+    }
+
+    window.toggleReimburseStatus = function (id) {
+      const tx = state.transactions.find((t) => t.id === id && t.type === 'reimburse');
+      if (!tx) return;
+
+      if (tx.reimburseStatus !== 'reimbursed') {
+        tx.reimburseStatus = 'reimbursed';
+        tx.reimbursedDate = getTodayISO();
+        showToast(`✅ Cair! Saldo kas bertambah ${formatRupiah(tx.amount)}`);
+      } else {
+        tx.reimburseStatus = 'pending';
+        tx.reimbursedDate = null;
+        showToast('Status dikembalikan ke Belum Cair');
+      }
+
+      saveTransactions();
+      renderAll();
+    };
+
+    window.openEditTransaction = function (id) {
+      const tx = state.transactions.find((t) => t.id === id);
+      if (tx) openTransactionModal(tx);
+    };
+
+    let pendingDeleteAction = null;
+    function openConfirmDialog(title, message, okLabel, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmOkBtn').textContent = okLabel;
+      pendingDeleteAction = onConfirm;
+      modal.classList.remove('hidden');
+    }
+
+    function closeConfirmDialog() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      pendingDeleteAction = null;
+    }
+
+    window.requestDeleteTransaction = function (id) {
+      openConfirmDialog(
+        'Hapus Transaksi?',
+        'Catatan transaksi ini akan dihapus permanen dari daftar.',
+        'Ya, Hapus',
+        () => {
+          state.transactions = state.transactions.filter((t) => t.id !== id);
+          saveTransactions();
+          renderAll();
+          showToast('Transaksi dihapus');
+        }
+      );
+    };
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportToCSV() {
+      if (state.transactions.length === 0) {
+        showToast('Tidak ada data untuk di-export');
+        return;
+      }
+      const headers = [
+        'Tanggal',
+        'Jenis',
+        'Kategori',
+        'Nominal (Rp)',
+        'Status Reimburse',
+        'Pihak Penanggung',
+        'Tanggal Cair',
+        'Keterangan',
+      ];
+      const rows = state.transactions
+        .slice()
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map((tx) => {
+          const meta = getCategoryMeta(tx.type, tx.category);
+          let jenis = 'Pengeluaran Pribadi';
+          let statusRem = '-';
+          let pihak = '-';
+          let tglCair = '-';
+
+          if (tx.type === 'income') {
+            jenis = 'Pemasukan';
+          } else if (tx.type === 'reimburse') {
+            jenis = 'Reimburse / Talangan';
+            statusRem = tx.reimburseStatus === 'reimbursed' ? 'Sudah Cair' : 'Belum Cair';
+            pihak = tx.reimburseTo || '-';
+            tglCair = tx.reimbursedDate || '-';
+          }
+
+          const noteClean = `"${(tx.note || '').replace(/"/g, '""')}"`;
+          return [
+            tx.date,
+            `"${jenis}"`,
+            `"${meta.name}"`,
+            tx.amount,
+            `"${statusRem}"`,
+            `"${pihak.replace(/"/g, '""')}"`,
+            tglCair,
+            noteClean,
+          ].join(',');
+        });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      downloadFile(csvContent, `DompetKu_Laporan_${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Laporan CSV (termasuk Reimburse) diunduh');
+    }
+
+    function exportToJSON() {
+      const dataStr = JSON.stringify(state.transactions, null, 2);
+      downloadFile(dataStr, `DompetKu_Backup_${getTodayISO()}.json`, 'application/json');
+      showToast('File cadangan JSON diunduh');
+    }
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    // 7. Event Listeners & Initialization
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadTransactions();
+      renderAll();
+
+      // Theme toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      });
+
+      // Privacy toggle (hide/show balance)
+      document.getElementById('togglePrivacyBtn').addEventListener('click', () => {
+        state.hideBalance = !state.hideBalance;
+        document.getElementById('eyeOpenIcon').classList.toggle('hidden', state.hideBalance);
+        document.getElementById('eyeClosedIcon').classList.toggle('hidden', !state.hideBalance);
+        renderAll();
+      });
+
+      // Period filter dropdown
+      document.getElementById('periodFilter').addEventListener('change', (e) => {
+        state.periodFilter = e.target.value;
+        renderAll();
+      });
+
+      // Search input
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderAll();
+      });
+
+      // Type filter pills
+      function setActiveTypeFilter(filterValue) {
+        state.typeFilter = filterValue;
+        document.querySelectorAll('.type-filter-btn').forEach((b) => {
+          const isPendingPill = b.dataset.typeFilter === 'reimburse_pending';
+          if (b.dataset.typeFilter === filterValue) {
+            b.className = isPendingPill
+              ? 'type-filter-btn active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-white shadow-sm transition whitespace-nowrap flex items-center gap-1.5'
+              : 'type-filter-btn active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 text-white shadow-sm transition whitespace-nowrap flex items-center gap-1.5';
+          } else {
+            b.className = isPendingPill
+              ? 'type-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 transition whitespace-nowrap flex items-center gap-1.5'
+              : 'type-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition whitespace-nowrap';
+          }
+        });
+        renderAll();
+      }
+
+      document.querySelectorAll('.type-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveTypeFilter(btn.dataset.typeFilter));
+      });
+
+      // Quick filter from Pending Reimburse Banner
+      document.getElementById('quickFilterReimburseBtn').addEventListener('click', () => {
+        setActiveTypeFilter('reimburse_pending');
+        document.getElementById('historySection').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // Open & Close Add Modal
+      document.getElementById('openAddModalBtn').addEventListener('click', () => openTransactionModal());
+      document.getElementById('closeModalBtn').addEventListener('click', closeTransactionModal);
+      document.getElementById('modalBackdrop').addEventListener('click', closeTransactionModal);
+
+      // Form Type Switchers
+      document.getElementById('btnTypeExpense').addEventListener('click', () => setFormType('expense'));
+      document.getElementById('btnTypeIncome').addEventListener('click', () => setFormType('income'));
+      document.getElementById('btnTypeReimburse').addEventListener('click', () => setFormType('reimburse'));
+
+      // Reimburse quick target tags
+      document.querySelectorAll('.reimburse-tag-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('reimburseToInput').value = btn.dataset.reimburseTag;
+        });
+      });
+
+      // Live Rupiah Thousand Separator Formatting on Nominal Input
+      const amountInput = document.getElementById('amountInput');
+      amountInput.addEventListener('input', (e) => {
+        const numericVal = parseFormattedNumber(e.target.value);
+        e.target.value = formatInputNumber(numericVal);
+      });
+
+      // Quick Nominal Chips
+      document.querySelectorAll('.quick-amount-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const addVal = parseInt(btn.dataset.quickAmount, 10);
+          const currentVal = parseFormattedNumber(amountInput.value);
+          amountInput.value = formatInputNumber(currentVal + addVal);
+        });
+      });
+
+      // Save Transaction Form Submit
+      document.getElementById('transactionForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amount = parseFormattedNumber(amountInput.value);
+        if (amount <= 0) {
+          showToast('Masukkan nominal lebih dari Rp 0');
+          amountInput.focus();
+          return;
+        }
+
+        const editId = document.getElementById('editIdInput').value;
+        const type = document.getElementById('typeInput').value;
+        const category = document.getElementById('categoryInput').value;
+        const note = document.getElementById('noteInput').value.trim();
+        const date = document.getElementById('dateInput').value || getTodayISO();
+        const reimburseTo = document.getElementById('reimburseToInput').value.trim();
+
+        if (editId) {
+          const idx = state.transactions.findIndex((t) => t.id === editId);
+          if (idx !== -1) {
+            const prev = state.transactions[idx];
+            state.transactions[idx] = {
+              ...prev,
+              type,
+              amount,
+              category,
+              note,
+              date,
+              reimburseTo: type === 'reimburse' ? reimburseTo : undefined,
+              reimburseStatus:
+                type === 'reimburse' ? prev.reimburseStatus || 'pending' : undefined,
+              reimbursedDate: type === 'reimburse' ? prev.reimbursedDate || null : undefined,
+            };
+            showToast('Perubahan disimpan');
+          }
+        } else {
+          const newTx = {
+            id: 'tx-' + Date.now(),
+            type,
+            amount,
+            category,
+            note,
+            date,
+          };
+          if (type === 'reimburse') {
+            newTx.reimburseTo = reimburseTo;
+            newTx.reimburseStatus = 'pending';
+            newTx.reimbursedDate = null;
+          }
+          state.transactions.unshift(newTx);
+          showToast(type === 'reimburse' ? 'Dana talangan reimburse dicatat' : 'Transaksi berhasil dicatat');
+        }
+
+        saveTransactions();
+        closeTransactionModal();
+        renderAll();
+      });
+
+      // Settings / Backup Modal Controls
+      const settingsModal = document.getElementById('settingsModal');
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        settingsModal.classList.remove('hidden');
+      });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+      });
+      document.getElementById('settingsBackdrop').addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', exportToCSV);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportToJSON);
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (!Array.isArray(imported)) throw new Error('Format tidak valid');
+            state.transactions = imported;
+            saveTransactions();
+            renderAll();
+            settingsModal.classList.add('hidden');
+            showToast(`Berhasil memulihkan ${imported.length} transaksi`);
+          } catch (err) {
+            showToast('File JSON tidak valid atau rusak');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('resetDataTriggerBtn').addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+        openConfirmDialog(
+          'Hapus Semua Data?',
+          'Seluruh catatan pemasukan, pengeluaran, dan reimburse akan dihapus permanen.',
+          'Hapus Semua',
+          () => {
+            state.transactions = [];
+            saveTransactions();
+            renderAll();
+            showToast('Semua data berhasil dihapus');
+          }
+        );
+      });
+
+      // Confirm dialog buttons
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmDialog);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        if (typeof pendingDeleteAction === 'function') {
+          pendingDeleteAction();
+        }
+        closeConfirmDialog();
+      });
+    });
+  </script>
+</body>
+</html>
